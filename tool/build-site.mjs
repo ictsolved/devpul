@@ -21,18 +21,15 @@ build('apps/ui');
 cpSync(join(root, 'apps/ui/dist'), dist, { recursive: true });
 if (registry) cpSync(join(registry, 'registry.json'), join(dist, 'plugins/registry.json'));
 
-// sitemap.xml is the URL search engines know. An index cannot list another
-// index, so it lists the app's sitemap and every sitemap Astro's index lists.
-const astro = [...readFileSync(join(dist, 'sitemap-index.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-  ([, loc]) => loc,
-);
-write(
-  'sitemap-root.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${site.url}</loc></url>\n</urlset>\n`,
-);
+// One sitemap.xml: the app's home and every page Astro listed. Astro's own files are dropped.
+const locs = (file) =>
+  [...readFileSync(join(dist, file), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+const astro = locs('sitemap-index.xml').map((loc) => loc.slice(site.url.length));
+const pages = [site.url, ...astro.flatMap(locs)];
+for (const file of ['sitemap-index.xml', ...astro]) rmSync(join(dist, file));
 write(
   'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[`${site.url}sitemap-root.xml`, ...astro].map((loc) => `  <sitemap><loc>${loc}</loc></sitemap>`).join('\n')}\n</sitemapindex>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((loc) => `  <url><loc>${loc}</loc></url>`).join('\n')}\n</urlset>\n`,
 );
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}sitemap.xml\n`);
 if (site.bingSiteAuth) {
