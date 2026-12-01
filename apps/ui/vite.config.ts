@@ -23,7 +23,11 @@ const CSP = [
 const DEV_CSP = CSP.replace("script-src 'self' blob:", "script-src 'self' blob: 'unsafe-inline'");
 
 // Site URL and repo live in site.json.
-const fill = (text: string) => text.replaceAll('%SITE_URL%', site.url).replaceAll('%REPO_URL%', site.repo);
+const fill = (text: string) =>
+  text
+    .replaceAll('%SITE_URL%', site.url)
+    .replaceAll('%SITE_HOST%', new URL(site.url).host)
+    .replaceAll('%REPO_URL%', site.repo);
 
 function sitePlugin(): Plugin {
   return {
