@@ -91,6 +91,7 @@ export default defineConfig({
       logo: { src: './public/favicon.svg' },
       routeMiddleware: './src/routeData.ts',
       head: [
+        { tag: 'link', attrs: { rel: 'sitemap', href: '/sitemap.xml' } },
         { tag: 'meta', attrs: { name: 'theme-color', content: '#0f766e' } },
         { tag: 'meta', attrs: { property: 'og:image', content: `${site.url}og.png` } },
       ],
